@@ -6,7 +6,19 @@ type CanvasProps = {
     tool: string;
     strokes: Stroke[];
     onAddStroke: (stroke: Stroke) => void;
+    onRemoveStrokes: (ids: string[]) => void;
 };
+
+const ERASER_RADIUS = 10;
+
+function isStrokeNear(stroke: Stroke, point: Point) {
+    return stroke.points.some((p) => {
+        const dx = p.x - point.x;
+        const dy = p.y - point.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        return distance <= ERASER_RADIUS + stroke.width / 2;
+    });
+}
 
 function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke) {
     ctx.strokeStyle = stroke.color;
@@ -24,9 +36,10 @@ function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke) {
     ctx.stroke();
 }
 
-function Canvas({ tool, strokes, onAddStroke }: CanvasProps) {
+function Canvas({ tool, strokes, onAddStroke, onRemoveStrokes }: CanvasProps) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const currentStroke = useRef<Stroke | null>(null);
+    const isErasing = useRef(false);
 
     
     function getContext() {
@@ -35,6 +48,13 @@ function Canvas({ tool, strokes, onAddStroke }: CanvasProps) {
 
     function getPoint(event: MouseEvent<HTMLCanvasElement>): Point {
         return { x: event.nativeEvent.offsetX, y: event.nativeEvent.offsetY };
+    }
+
+    function eraseAt(point: Point) {
+        const idsToRemove = strokes.filter((stroke) => isStrokeNear(stroke, point)).map((stroke) => stroke.id);
+        if (idsToRemove.length > 0) {
+            onRemoveStrokes(idsToRemove);
+        }
     }
 
     useEffect(() => {
@@ -46,22 +66,35 @@ function Canvas({ tool, strokes, onAddStroke }: CanvasProps) {
     }, [strokes]);
 
     function handleMouseDown(event: MouseEvent<HTMLCanvasElement>) {
+        const point = getPoint(event);
+        if (tool === "eraser") {
+            isErasing.current = true;
+            eraseAt(point);
+            return;
+        }
         currentStroke.current = {
-            points: [getPoint(event)],
-            color: tool === "eraser" ? "white" : "black",
-            width: tool === "eraser" ? 20 : 2,
+            id: crypto.randomUUID(),
+            points: [point],
+            color: "black",
+            width: 2,
         };
     }
 
     function handleMouseMove(event: MouseEvent<HTMLCanvasElement>) {
+        const point = getPoint(event);
+        if (isErasing.current) {
+            eraseAt(point);
+            return;
+        }
         const stroke = currentStroke.current;
         const ctx = getContext();
         if (!stroke || !ctx) return;
-        stroke.points.push(getPoint(event));
-        drawStroke(ctx, { ... stroke, points: stroke.points.slice(-2) });
+        stroke.points.push(point);
+        drawStroke(ctx, { ...stroke, points: stroke.points.slice(-2) });
     }
 
     function stopDrawing() {
+        isErasing.current = false
         const stroke = currentStroke.current;
         if (!stroke) return;
         onAddStroke(stroke);
