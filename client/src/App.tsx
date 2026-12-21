@@ -1,22 +1,22 @@
 import { useState } from "react";
 import Toolbar from "./Toolbar";
 import Canvas from "./Canvas";
-import type { Stroke } from "./types";
+import type { Shape } from "./types";
 
 function App() {
   const [tool, setTool] = useState("pen");
-  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [shapes, setShapes] = useState<Shape[]>([]);
 
-  function addStroke(stroke: Stroke) {
-    setStrokes([ ...strokes, stroke]);
+  function addShape(shape: Shape) {
+    setShapes([...shapes, shape]);
   }
 
   function undo() {
-    setStrokes(strokes.slice(0, -1));
+    setShapes(shapes.slice(0, -1));
   }
 
-  function removeStrokes(ids: string []) {
-    setStrokes(strokes.filter((stroke) => !ids.includes(stroke.id)));
+  function removeShapes(ids: string[]) {
+    setShapes(shapes.filter((shape) => !ids.includes(shape.id)));
   }
 
   return (
@@ -24,12 +24,12 @@ function App() {
       <h1>Online Collab Tool</h1>
       <Toolbar tool={tool} setTool={setTool} onUndo={undo} />
       <p>Current tool: {tool}</p>
-      <Canvas 
-      tool={tool} 
-      strokes={strokes} 
-      onAddStroke={addStroke}
-      onRemoveStrokes = {removeStrokes} 
-    />
+      <Canvas
+        tool={tool}
+        shapes={shapes}
+        onAddShape={addShape}
+        onRemoveShapes={removeShapes}
+      />
     </div>
   );
 }
