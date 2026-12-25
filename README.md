@@ -1,6 +1,6 @@
 # Collab Whiteboard
 
-A real-time collaborative whiteboard built with React, TypeScript, and WebSockets. Multiple users will be able to draw on the same board at the same time and see each other's changes instantly.
+A real-time collaborative whiteboard built with React, TypeScript, Python, and WebSockets. Multiple users will be able to draw on the same board at the same time and see each other's changes instantly.
 
 > 🚧 **Work in progress.** The single-user whiteboard and the WebSocket server are working. Connecting the two for live multi-user sync is in progress.
 
@@ -13,7 +13,7 @@ A real-time collaborative whiteboard built with React, TypeScript, and WebSocket
 - Eraser that removes whole shapes (strokes or rectangle borders) instead of painting over them
 - Undo for the most recent shape
 - Toolbar that highlights the selected tool
-- WebSocket server that broadcasts messages from one client to all other connected clients
+- Python WebSocket server (FastAPI) that broadcasts messages from one client to all other connected clients
 
 **In progress / planned**
 
@@ -29,7 +29,7 @@ A real-time collaborative whiteboard built with React, TypeScript, and WebSocket
 | Area | Tools |
 | --- | --- |
 | Frontend | React, TypeScript, Vite, HTML Canvas |
-| Backend | Node.js, TypeScript, `ws` (WebSockets), `tsx` |
+| Backend | Python, FastAPI, WebSockets, Uvicorn |
 | Planned | Postgres, Redis, Docker, GitHub Actions |
 
 ## How It Works
@@ -44,11 +44,11 @@ The canvas is redrawn from this list whenever it changes. Storing shapes as data
 
 **State lives in one place.** The `App` component owns the current tool and the list of shapes, and passes them down to `Toolbar` and `Canvas` as props. Child components report changes back up through callback props like `onAddShape`, `onRemoveShapes`, and `onUndo`.
 
-**The server broadcasts.** Each browser keeps an open WebSocket connection to the server. When the server receives a message from one client, it forwards it to every other connected client.
+**The server broadcasts.** Each browser keeps an open WebSocket connection to the FastAPI server at `/ws`. The server tracks every active connection, and when it receives a message from one client, it forwards it to every other connected client. It uses `async`/`await`, so a single server process can serve many connections at once.
 
 ```
 Browser A ──┐
-            ├──► WebSocket server ──► forwards to all other clients
+            ├──► FastAPI WebSocket server ──► forwards to all other clients
 Browser B ──┘
 ```
 
@@ -62,15 +62,15 @@ collab-whiteboard/
 │       ├── Toolbar.tsx     # Tool buttons and undo
 │       ├── Canvas.tsx      # Drawing, previews, erasing
 │       └── types.ts        # Shape types shared across components
-├── server/                 # WebSocket server
-│   └── src/
-│       └── index.ts        # Accepts connections and broadcasts messages
+├── server/                 # Python WebSocket server
+│   ├── main.py             # Accepts connections and broadcasts messages
+│   └── requirements.txt    # Python dependencies
 └── docker-compose.yml      # Postgres and Redis (for upcoming milestones)
 ```
 
 ## Getting Started
 
-**Prerequisites:** Node.js (LTS) and npm.
+**Prerequisites:** Node.js (LTS) with npm, and Python 3.10 or newer.
 
 Clone the repo:
 
@@ -79,12 +79,14 @@ git clone https://github.com/Nelson-612/collab-whiteboard.git
 cd collab-whiteboard
 ```
 
-Start the server (runs on `ws://localhost:8080`):
+Start the server (runs on `ws://localhost:8080/ws`):
 
 ```bash
 cd server
-npm install
-npm run dev
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+fastapi dev main.py --port 8080
 ```
 
 In a second terminal, start the frontend (runs on `http://localhost:5173`):
