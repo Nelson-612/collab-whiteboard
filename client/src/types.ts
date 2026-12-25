@@ -18,3 +18,7 @@ export type Rectangle = {
 }
 
 export type Shape = Stroke | Rectangle;
+
+export type Message = 
+| { type: "add_shape"; shape: Shape }
+| { type: "remove_shapes"; ids: string[] };

@@ -17,7 +17,10 @@ async def websocket_endpoint(websocket: WebSocket):
 
             for connection in connections:
                 if connection is not websocket:
-                    await connection.send_text(message)
+                    try:
+                        await connection.send_text(message)
+                    except Exception:
+                        pass
 
     except WebSocketDisconnect:
         connections.remove(websocket)
